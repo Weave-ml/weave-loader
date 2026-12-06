@@ -21,7 +21,8 @@ import java.util.Optional;
  */
 public final class ModResolver {
     private static final List<String> PLATFORM_IDS =
-            List.of("minecraft", "java", "weave", "fabricloader", "fabric-loader", "neoforge", "forge");
+            List.of("minecraft", "java", "weave", "fabricloader", "fabric-loader",
+                    "fabric", "fabric-api", "fabric_api", "neoforge", "forge");
 
     private ModResolver() {
     }
@@ -85,7 +86,7 @@ public final class ModResolver {
                                     "%s requires %s %s, which is not installed.%s"
                                             .formatted(mod.name(), target, dependency.constraint(), hint),
                                     mod.modId(), target));
-                        } else if (!dependency.matches(targetMod.version())) {
+                        } else if (knownVersion(targetMod.version()) && !dependency.matches(targetMod.version())) {
                             issues.add(ResolutionIssue.error("version_mismatch",
                                     "%s requires %s %s, but %s is installed."
                                             .formatted(mod.name(), target, dependency.constraint(), targetMod.version()),
@@ -101,7 +102,8 @@ public final class ModResolver {
                         }
                     }
                     case OPTIONAL, RECOMMENDS, SUGGESTS -> {
-                        if (targetMod != null && !dependency.matches(targetMod.version())) {
+                        if (targetMod != null && knownVersion(targetMod.version())
+                                && !dependency.matches(targetMod.version())) {
                             issues.add(ResolutionIssue.warning("optional_version_mismatch",
                                     "%s knows %s %s, but %s is installed; the integration may be disabled."
                                             .formatted(mod.name(), target, dependency.constraint(), targetMod.version()),
@@ -119,7 +121,14 @@ public final class ModResolver {
         return new ResolutionReport(active, issues);
     }
 
+    /** Loaders substitute ${file.jarVersion}; a scan cannot know it, so do not guess. */
+    private static boolean knownVersion(String version) {
+        return version != null && !version.isBlank() && !version.contains("${");
+    }
+
     private static String key(String modId) {
-        return modId.toLowerCase(Locale.ROOT);
+        // Fabric ids use hyphens, NeoForge ids use underscores for the same mod
+        // (fabric-api-base vs fabric_api_base); compare them canonically.
+        return modId.toLowerCase(Locale.ROOT).replace('_', '-');
     }
 }

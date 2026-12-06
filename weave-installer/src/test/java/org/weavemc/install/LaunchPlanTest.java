@@ -55,8 +55,9 @@ class LaunchPlanTest {
         LaunchPlan.Command command = LaunchPlan.build(parse(VANILLA), options);
 
         assertEquals("net.minecraft.client.main.Main", command.mainClass());
-        assertEquals(1, command.classpath().size());
-        assertTrue(command.classpath().getFirst().toString().endsWith("plain-1.0.jar"));
+        assertEquals(2, command.classpath().size());
+        assertTrue(command.classpath().get(0).toString().endsWith("plain-1.0.jar"));
+        assertTrue(command.classpath().get(1).toString().endsWith("lwjgl-3.3.3-natives-linux.jar"));
         assertFalse(command.jvmArgs().stream().anyMatch(arg -> arg.contains("${")));
         assertTrue(command.jvmArgs().contains("-Xmx2G"));
         assertTrue(command.gameArgs().contains("Steve"));
@@ -74,7 +75,7 @@ class LaunchPlanTest {
         LaunchPlan.Command command = LaunchPlan.build(parse(VANILLA), options);
 
         assertTrue(command.gameArgs().contains("--win-only"));
-        assertEquals(2, command.classpath().size());
+        assertEquals(3, command.classpath().size());
     }
 
     @Test
@@ -105,6 +106,44 @@ class LaunchPlanTest {
         assertTrue(merged.arguments().jvm().stream()
                 .flatMap(argument -> argument.values().stream())
                 .anyMatch(value -> value.equals("${classpath}")));
+    }
+
+    @Test
+    void repeatedLibrariesAppearOnceOnTheClasspath() {
+        VersionJson duplicate = parse("""
+                {
+                  "id": "1.21.1",
+                  "mainClass": "net.minecraft.client.main.Main",
+                  "libraries": [
+                    { "name": "com.google.code.gson:gson:2.10.1" },
+                    { "name": "com.google.code.gson:gson:2.10.1" }
+                  ]
+                }
+                """);
+        LaunchPlan.Options options = new LaunchPlan.Options(
+                temp, temp.resolve("assets"), temp.resolve("libraries"), temp.resolve("natives"),
+                "1.21.1", "Steve", "uuid", "token", "msa", "weave", "0.1",
+                List.of(), List.of(),
+                new RuleEvaluator.Environment("linux", "x64", "6.8", Map.of()));
+
+        LaunchPlan.Command command = LaunchPlan.build(duplicate, options);
+
+        assertEquals(1, command.classpath().size());
+    }
+
+    @Test
+    void appendsTheLoaderGameJarToTheClasspath() {
+        LaunchPlan.Options options = new LaunchPlan.Options(
+                temp, temp.resolve("assets"), temp.resolve("libraries"), temp.resolve("natives"),
+                "1.21.1", "Steve", "uuid", "token", "msa", "weave", "0.1",
+                List.of(), List.of(),
+                new RuleEvaluator.Environment("linux", "x64", "6.8", Map.of()));
+        Path gameJar = temp.resolve("versions/neoforge-21.1.268/neoforge-21.1.268.jar");
+
+        LaunchPlan.Command command = LaunchPlan.build(parse(VANILLA), options, List.of(gameJar));
+
+        assertEquals(gameJar, command.classpath().getLast());
+        assertTrue(command.jvmArgs().stream().anyMatch(arg -> arg.contains(gameJar.toString())));
     }
 
     @Test

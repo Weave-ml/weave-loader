@@ -87,6 +87,28 @@ class ModResolverTest {
     }
 
     @Test
+    void underscoreAndHyphenIdsResolveToTheSameMod() {
+        ModInfo cloth = mod(ModEcosystem.NEOFORGE, "cloth_config", "15.0.140", ModEnvironment.UNIVERSAL);
+        ModInfo bomd = mod(ModEcosystem.FABRIC, "bosses_of_mass_destruction", "1.10.2", ModEnvironment.UNIVERSAL,
+                new Dependency("cloth-config", ">=15.0.0", DependencyKind.REQUIRED, ModEcosystem.FABRIC));
+
+        ResolutionReport report = ModResolver.resolve(List.of(cloth, bomd), true, PLATFORM);
+
+        assertFalse(report.hasErrors(), () -> report.issues().toString());
+    }
+
+    @Test
+    void unresolvedJarVersionPlaceholderDoesNotFailTheRangeCheck() {
+        ModInfo api = mod(ModEcosystem.NEOFORGE, "fabric_api_base", "${file.jarVersion}", ModEnvironment.UNIVERSAL);
+        ModInfo cca = mod(ModEcosystem.FABRIC, "cardinal_components_base", "6.1.3", ModEnvironment.UNIVERSAL,
+                new Dependency("fabric-api-base", ">=0.1.2", DependencyKind.REQUIRED, ModEcosystem.FABRIC));
+
+        ResolutionReport report = ModResolver.resolve(List.of(api, cca), true, PLATFORM);
+
+        assertFalse(report.hasErrors(), () -> report.issues().toString());
+    }
+
+    @Test
     void declaredIncompatibilityIsReported() {
         ModInfo target = mod(ModEcosystem.FABRIC, "oldlib", "1.4.0", ModEnvironment.UNIVERSAL);
         ModInfo mod = mod(ModEcosystem.NEOFORGE, "newmod", "2.0.0", ModEnvironment.UNIVERSAL,

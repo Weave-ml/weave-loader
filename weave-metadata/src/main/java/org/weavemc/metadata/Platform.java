@@ -26,10 +26,21 @@ public record Platform(String minecraftVersion, String weaveVersion, Map<String,
         return new Platform(minecraftVersion, weaveVersion, ids);
     }
 
+    /** Returns a copy with extra platform-provided ids, replacing existing ones. */
+    public Platform withProvided(Map<String, String> extra) {
+        Map<String, String> merged = new HashMap<>(provided);
+        extra.forEach((id, version) -> merged.put(canonical(id), version));
+        return new Platform(minecraftVersion, weaveVersion, merged);
+    }
+
     public Optional<String> versionOf(String modId) {
         if (modId == null) {
             return Optional.empty();
         }
-        return Optional.ofNullable(provided.get(modId.toLowerCase(java.util.Locale.ROOT)));
+        return Optional.ofNullable(provided.get(canonical(modId)));
+    }
+
+    private static String canonical(String modId) {
+        return modId.toLowerCase(java.util.Locale.ROOT).replace('_', '-');
     }
 }

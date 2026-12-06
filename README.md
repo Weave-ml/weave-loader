@@ -7,12 +7,13 @@ NeoForge/FML and makes Fabric mods runnable through an installed compatibility
 bridge, while Weave itself owns the pack resolution, installation and launch
 pipeline.
 
-> **Status: mixed packs work on 1.21.1 (server verified).**
+> **Status: mixed packs work on 1.21.1 (server and client verified).**
 > A dedicated NeoForge 21.1.268 server with Weave's bridge loaded a remapped
 > Fabric content mod (Comforts + Cardinal Components) and Fabric entrypoints
-> alongside NeoForge mods, reached `Done`, and generated a world. Client-side
-> play is not yet verified, and Weave's own Fabric runtime (replacing the
-> bridge) is still planned.
+> alongside NeoForge mods, reached `Done`, and generated a world. The CLI also
+> launched a client with NeoForge-only **The Awakening** and Fabric-only
+> **Bosses of Mass Destruction** together through the same bridge. Weave's own
+> Fabric runtime (replacing the bridge) is still planned.
 
 ## Install
 
@@ -45,11 +46,21 @@ into `mods/` and start the server; Weave's metadata scanner can check the pack:
 ```bash
 ./weave-installer/build/install/weave/bin/weave install \
   --dir ~/.weave/instances/test --mc 1.21.1 --download
+./weave-installer/build/install/weave/bin/weave assets --dir ~/.weave/instances/test
+./weave-installer/build/install/weave/bin/weave launch \
+  --dir ~/.weave/instances/test --username Dev --memory 3G
 ```
 
-This writes a merged launch profile and `weave/weave-profile.json`. The
+`install --download` fetches the client jar and libraries and extracts natives;
+`assets` downloads the asset index and its ~3,900 objects (safe to rerun, it
+resumes). Drop Fabric and NeoForge jars into `mods/` before launching. The
 [Weave Launcher](https://github.com/Weave-ml/weave-launcher) drives the same
 pipeline with a UI.
+
+For packs that use Fabric libraries, prefer the **NeoForge build** of shared
+libraries (GeckoLib, Cloth Config) when one exists, and use **Fabric Language
+Kotlin 1.13.x** rather than 1.14.x with Connector 2.0.0-beta.17; those two
+combinations fail during mixin/module setup.
 
 ## How it works
 
@@ -99,7 +110,7 @@ See [docs/CRASH_REPORTING.md](docs/CRASH_REPORTING.md) for the full policy.
 | Dedicated server install + Fabric bridge | ✅ server reached `Done` |
 | Fabric mods running next to NeoForge mods | ✅ via bridge (Comforts, Cardinal Components) |
 | Real Fabric content mod (remap + Mixin) | ✅ server-side smoke test |
-| Client-side play / rendering mods | ⬜ not verified yet |
+| Client-side play / rendering mods | ✅ real client reached the main menu |
 | Weave's own Fabric runtime (no Connector) | ⬜ planned |
 | Mixin isolation, access wideners, full Fabric API coverage | ⬜ planned |
 
@@ -113,7 +124,7 @@ should show a clear report rather than a raw stack trace.
 | --- | --- |
 | `weave-api` | Loader-neutral API for native Weave mods |
 | `weave-metadata` | Manifest readers, version ranges, mixed-pack resolver |
-| `weave-installer` | CLI: `doctor`, `versions`, `mods`, `install`, `bridge` |
+| `weave-installer` | CLI: `doctor`, `versions`, `mods`, `install`, `assets`, `launch`, `bridge` |
 | `docs/` | Research, architecture, roadmap, progress, decisions, crash policy |
 
 ## Build

@@ -48,6 +48,12 @@ public record ModInfo(
         return source == null ? modId : source.getFileName().toString();
     }
 
+    /** Returns the same metadata with a different owning jar (nested mods). */
+    public ModInfo withSource(Path newSource) {
+        return new ModInfo(ecosystem, modId, version, name, description, environment, newSource,
+                dependencies, entrypoints, mixinConfigs, license, loaderVersion);
+    }
+
     public static Builder builder(ModEcosystem ecosystem, String modId) {
         return new Builder(ecosystem, modId);
     }

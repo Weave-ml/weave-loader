@@ -46,6 +46,15 @@ public final class LaunchPlan {
     }
 
     public static Command build(VersionJson version, Options options) {
+        return build(version, options, List.of());
+    }
+
+    /**
+     * @param extraClasspath entries the loader needs on the game classpath but
+     *        that are not in the version JSON (for NeoForge, the game jar named
+     *        after the loader version)
+     */
+    public static Command build(VersionJson version, Options options, List<Path> extraClasspath) {
         RuleEvaluator.Environment environment = options.environment() == null
                 ? RuleEvaluator.Environment.current() : options.environment();
 
@@ -58,10 +67,19 @@ public final class LaunchPlan {
             Path path = options.libraryDirectory().resolve(library.path());
             if (library.isNative()) {
                 nativeJars.add(path);
+                // Modern native jars are also ordinary classpath entries; the
+                // launcher keeps them there so LWJGL can find its loaders.
+                if (library.artifact() != null) {
+                    classpath.add(path);
+                }
             } else {
                 classpath.add(path);
             }
         }
+        classpath.addAll(extraClasspath);
+        // NeoForge overlays sometimes repeat a base library (for example Gson);
+        // BootstrapLauncher treats a repeated jar as a fatal duplicate.
+        classpath = classpath.stream().distinct().toList();
 
         Map<String, String> placeholders = placeholders(version, options, classpath);
         List<String> jvm = flatten(version, version.arguments() == null ? List.of() : version.arguments().jvm(),

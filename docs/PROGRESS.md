@@ -6,6 +6,55 @@ A fresh chat should be able to resume from this file plus
 
 ---
 
+## 2026-12-06 — Client launch works (The Awakening + BOMD)
+
+### Built
+
+- CLI client launch: `install --download` now copies the vanilla client jar to
+  the NeoForge version id, extracts native libraries, and accepts `--assets`.
+- New `weave assets --dir` command downloads the 1.21.1 asset index and its
+  objects with six workers and resumes on rerun; `weave launch` reads
+  `weave/weave-profile.json`, applies `--username`/`--memory`, and starts Java.
+- Fixed the launch profile to use **`neoforge-<version>` as `version_name`**, so
+  NeoForge's `-DignoreList` excludes the game jar instead of a non-existent
+  `1.21.1.jar`. Without this, BootstrapLauncher created two game modules and
+  failed with a split-package error.
+- Deduplicated the classpath: NeoForge overlays repeat some base libraries
+  (Gson), which BootstrapLauncher rejects as a duplicate module key.
+- Scanner: reads bundled `META-INF/jars` modules (Cardinal Components, Fabric
+  API), compares Fabric hyphen ids with NeoForge underscore ids, treats the
+  platform bridge as providing `fabric-api`, and does not fail on unresolved
+  `${file.jarVersion}` placeholders.
+
+### Verified (actually observed)
+
+- Client launched from `/tmp/weave-client` with NeoForge 21.1.268, Connector
+  2.0.0-beta.17, FFAPI 0.116.15, **The Awakening 1.25.5** (NeoForge) and
+  **Bosses of Mass Destruction 1.10.2** (Fabric, via Connector). Resource
+  manager listed both `mod/awakened` and `mod/bosses_of_mass_destruction`;
+  sound engine and texture atlases started; process stayed alive at the main
+  menu. Heap was capped at 3 GB.
+- `weave mods` on that pack: `Resolution: no problems found.`
+- Compatibility swaps required for this pack: FLK **1.13.14** (1.14.4 fails on
+  a mapped kotlinx-serialization module), **GeckoLib NeoForge** and **Cloth
+  Config NeoForge** (Fabric builds fail Connector mixin remapping).
+
+### Not verified
+
+- Clicking through gameplay, creating a world, or joining a server from this
+  client (the user will test that).
+- Other Fabric mods; Connector compatibility still varies per mod.
+
+### Next actions
+
+1. Have the launcher's Modrinth resolver prefer NeoForge builds of shared
+   libraries on Weave profiles (GeckoLib, Cloth Config) and cap FLK at 1.13.x.
+2. Add the new launch path to the launcher where it still uses its own Rust
+   installer; keep both paths producing identical profiles.
+3. Continue replacing Connector with `weave-runtime`.
+
+---
+
 ## 2026-12-06 — Mixed packs work on a dedicated server (bridge)
 
 ### Built

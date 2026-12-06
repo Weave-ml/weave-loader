@@ -1,6 +1,8 @@
 package org.weavemc.install;
 
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.weavemc.metadata.ModInfo;
@@ -14,6 +16,7 @@ import org.weavemc.metadata.Severity;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -38,6 +41,8 @@ public final class WeaveCli {
             case "mods" -> mods(args);
             case "install" -> install(args);
             case "bridge" -> bridge(args);
+            case "launch" -> launch(args);
+            case "assets" -> assets(args);
             case "help", "--help", "-h" -> help();
             default -> {
                 System.err.println("Unknown command: " + args[0]);
@@ -65,6 +70,11 @@ public final class WeaveCli {
                           [--no-bridge]        Skip Connector + Forgified Fabric API
                   bridge --dir <instance>      (Re)install the Fabric compatibility layer
                           [--mc 1.21.1]
+                  launch --dir <instance>      Start the installed client
+                          [--username Dev]     Offline player name
+                          [--memory 2G]        Heap override
+                  assets --dir <instance>      Download the asset index and objects
+                          [--mc 1.21.1]        (safe to rerun; resumes)
 
                 The Fabric bridge is downloaded unmodified from Modrinth:
                 Sinytra Connector (MIT) and Forgified Fabric API (Apache-2.0).
@@ -120,8 +130,16 @@ public final class WeaveCli {
             System.out.println("  ! " + problem);
         }
 
-        ResolutionReport report = ModResolver.resolve(scan.mods(), true,
-                Platform.of("1.21.1", VERSION, "0.16.14", "21.1.268"));
+        Platform platform = Platform.of("1.21.1", VERSION, "0.16.14", "21.1.268");
+        if (isWeaveInstance(directory)) {
+            // Connector supplies a newer Fabric Loader and Forgified Fabric API
+            // supplies the Fabric API ids; a plain scan would report both as missing.
+            platform = platform.withProvided(Map.of(
+                    "fabricloader", "0.19.5", "fabric-loader", "0.19.5",
+                    "fabric", "0.19.5",
+                    "fabric-api", "0.116.15", "fabric_api", "0.116.15"));
+        }
+        ResolutionReport report = ModResolver.resolve(scan.mods(), true, platform);
         if (report.issues().isEmpty()) {
             System.out.println("Resolution: no problems found.");
             return;
@@ -132,6 +150,12 @@ public final class WeaveCli {
         }
         if (report.hasErrors()) {
             System.exit(1);
+        }
+    }
+
+    private static boolean isWeaveInstance(Path directory) throws Exception {
+        try (var files = Files.list(directory)) {
+            return files.anyMatch(file -> file.getFileName().toString().startsWith("connector-"));
         }
     }
 
@@ -189,13 +213,15 @@ public final class WeaveCli {
 
         Path libraries = instance.resolve("libraries");
         Path natives = instance.resolve("natives");
+        Path gameJar = instance.resolve("versions").resolve("neoforge-" + neoForge)
+                .resolve("neoforge-" + neoForge + ".jar");
         LaunchPlan.Options options = new LaunchPlan.Options(
                 instance, instance.resolve("assets"), libraries, natives,
-                mcVersion, "Player", "00000000000000000000000000000000",
+                "neoforge-" + neoForge, "Player", "00000000000000000000000000000000",
                 "0", "legacy", "weave", VERSION,
                 List.of("-Xmx2G", "-Xms512M"), List.of(),
                 RuleEvaluator.Environment.current());
-        LaunchPlan.Command command = LaunchPlan.build(merged, options);
+        LaunchPlan.Command command = LaunchPlan.build(merged, options, List.of(gameJar));
 
         JsonObject profile = new JsonObject();
         profile.addProperty("spec", 1);
@@ -225,7 +251,61 @@ public final class WeaveCli {
 
         if (flags.containsKey("download")) {
             downloadRuntime(client, minecraft, merged, instance);
+            Path vanillaJar = instance.resolve("versions").resolve(mcVersion)
+                    .resolve(mcVersion + ".jar");
+            if (Files.isRegularFile(vanillaJar)) {
+                Files.createDirectories(gameJar.getParent());
+                Files.copy(vanillaJar, gameJar, StandardCopyOption.REPLACE_EXISTING);
+            }
         }
+        int nativeCount = Natives.extract(merged, libraries, natives);
+        System.out.println("Extracted " + nativeCount + " native libraries.");
+        if (flags.containsKey("assets")) {
+            Assets.download(client, minecraft, instance);
+        }
+    }
+
+    private static void launch(String[] args) throws Exception {
+        Map<String, String> flags = flags(args, 1);
+        Path instance = Path.of(flags.getOrDefault("dir", ".")).toAbsolutePath().normalize();
+        Path profilePath = instance.resolve("weave").resolve("weave-profile.json");
+        if (!Files.isRegularFile(profilePath)) {
+            throw new IllegalStateException("No Weave profile in " + instance + "; run 'weave install' first");
+        }
+        JsonObject profile = JsonParser.parseString(Files.readString(profilePath, StandardCharsets.UTF_8))
+                .getAsJsonObject();
+        Path java = JavaRuntime.locate().orElseThrow(() -> new IllegalStateException(
+                "No Java found. Install Java 21 and set JAVA_HOME."));
+
+        List<String> command = new ArrayList<>();
+        command.add(java.toString());
+        String memory = flags.get("memory");
+        for (JsonElement element : profile.getAsJsonArray("jvmArgs")) {
+            String value = element.getAsString();
+            if (memory != null && value.startsWith("-Xmx")) {
+                value = "-Xmx" + memory;
+            }
+            command.add(value);
+        }
+        command.add(profile.get("mainClass").getAsString());
+        JsonArray gameArgs = profile.getAsJsonArray("gameArgs");
+        String username = flags.getOrDefault("username", "Dev");
+        for (int i = 0; i < gameArgs.size(); i++) {
+            String value = gameArgs.get(i).getAsString();
+            command.add(value);
+            if (value.equals("--username") && i + 1 < gameArgs.size()) {
+                command.add(username);
+                i++;
+            }
+        }
+
+        System.out.println("Launching " + instance + " as " + username);
+        ProcessBuilder builder = new ProcessBuilder(command)
+                .directory(instance.toFile())
+                .inheritIO();
+        Process process = builder.start();
+        int code = process.waitFor();
+        System.out.println("Game exited with code " + code);
     }
 
     private static void downloadRuntime(MojangClient client, VersionJson minecraft, VersionJson merged, Path instance)
@@ -248,6 +328,14 @@ public final class WeaveCli {
             }
         }
         System.out.println("Downloaded " + downloaded + " libraries.");
+    }
+
+    private static void assets(String[] args) throws Exception {
+        Map<String, String> flags = flags(args, 1);
+        Path instance = Path.of(flags.getOrDefault("dir", ".")).toAbsolutePath().normalize();
+        String mcVersion = flags.getOrDefault("mc", "1.21.1");
+        MojangClient client = new MojangClient();
+        Assets.download(client, client.version(mcVersion), instance);
     }
 
     private static void bridge(String[] args) throws Exception {
