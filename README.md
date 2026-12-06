@@ -35,10 +35,11 @@ cd ~/weave-server
 
 This installs Minecraft 1.21.1 + NeoForge 21.1.x with the official headless
 installer and puts the Fabric bridge into `mods/`. Drop Fabric and NeoForge mods
-into `mods/` and start the server; Weave's metadata scanner can check the pack:
+into `mods/` and start the server; Weave's metadata scanner can check the pack
+for a server (client-only mods are skipped instead of reported as active):
 
 ```bash
-./weave-installer/build/install/weave/bin/weave mods ~/weave-server/mods
+./weave-installer/build/install/weave/bin/weave mods ~/weave-server/mods --server
 ```
 
 ### Client instance
@@ -117,6 +118,12 @@ See [docs/CRASH_REPORTING.md](docs/CRASH_REPORTING.md) for the full policy.
 Connector's compatibility limits still apply: not every Fabric mod works, and
 client-only rendering mods are the most likely to fail. When a mod fails, Weave
 should show a clear report rather than a raw stack trace.
+
+Known mod interaction: Bosses of Mass Destruction's **Table of Elevation** only
+grants flight inside its configured column (radius 3 = 7×7 by default, see
+`tableOfElevationRadius` in `config/bosses_of_mass_destruction.json5`). Its own
+code also notes that it does not cooperate with mods that rewrite flight every
+tick. This is a BOMD limitation, not a Weave loader failure.
 
 ## Repository layout
 

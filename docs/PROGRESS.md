@@ -6,6 +6,31 @@ A fresh chat should be able to resume from this file plus
 
 ---
 
+## 2026-12-06 — User-verified client; same pack runs on a dedicated server
+
+### Verified (by the user)
+
+- Mods load, boss structures spawn, Awakening abilities work, items work.
+- Remaining observed quirk: BOMD's **Table of Elevation** does not allow flight
+  in the player's area. BOMD's source only sets `allowFlying` inside the
+  configured column (`tableOfElevationRadius` = 3, i.e. 7×7) and documents that
+  it fails with mods that rewrite flight every tick. This is a mod interaction
+  to investigate with BOMD/Awakening, not a Weave launch failure.
+
+### Server result
+
+- Fresh CLI install: `weave install --server --dir /tmp/weave-server-awakening`
+  (NeoForge 21.1.268 + Connector + FFAPI), same 10 mod jars as the verified
+  client, EULA accepted, `-Xms512M -Xmx2G`.
+- Log: `Done (22.312s)!`, Mod List contains **Awakened 1.25.5** and **Bosses of
+  Mass Destruction 1.10.2** (plus CCA, Cloth Config, Curios, FLK 1.13.14,
+  FFAPI, GeckoLib, Player Animation Library), listener on `*:25565`, no crash
+  reports, no mixin/dependency errors. Server was stopped after verification.
+- Added `weave mods <dir> --server` so the same pack can be validated for the
+  server side (client-only mods are skipped).
+
+---
+
 ## 2026-12-06 — Client launch works (The Awakening + BOMD)
 
 ### Built

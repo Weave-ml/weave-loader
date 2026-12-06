@@ -60,7 +60,8 @@ public final class WeaveCli {
 
                   doctor                       Check Java, memory and paths
                   versions [--mc 1.21.1]       Show available NeoForge builds
-                  mods <dir>                   Scan a mods folder and resolve Fabric + NeoForge mods
+                  mods <dir> [--server]        Scan a mods folder and resolve Fabric + NeoForge mods
+                                               (--server skips client-only mods)
                   install --dir <instance>     Install Minecraft + NeoForge into a Weave instance
                           [--mc 1.21.1]
                           [--neoforge 21.1.268]
@@ -114,10 +115,12 @@ public final class WeaveCli {
 
     private static void mods(String[] args) throws Exception {
         if (args.length < 2) {
-            System.err.println("Usage: weave mods <mods directory>");
+            System.err.println("Usage: weave mods <mods directory> [--server]");
             System.exit(2);
         }
         Path directory = Path.of(args[1]);
+        Map<String, String> flags = flags(args, 2);
+        boolean server = flags.containsKey("server");
         ModScanner.ScanResult scan = ModScanner.scan(directory);
         System.out.println("Scanned " + scan.mods().size() + " mods in " + directory.toAbsolutePath());
         System.out.printf("%-28s %-12s %-10s %s%n", "NAME", "VERSION", "LOADER", "FILE");
@@ -139,7 +142,7 @@ public final class WeaveCli {
                     "fabric", "0.19.5",
                     "fabric-api", "0.116.15", "fabric_api", "0.116.15"));
         }
-        ResolutionReport report = ModResolver.resolve(scan.mods(), true, platform);
+        ResolutionReport report = ModResolver.resolve(scan.mods(), !server, platform);
         if (report.issues().isEmpty()) {
             System.out.println("Resolution: no problems found.");
             return;
