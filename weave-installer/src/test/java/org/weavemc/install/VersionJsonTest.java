@@ -15,7 +15,7 @@ class VersionJsonTest {
                 """).getAsJsonObject());
 
         assertEquals("net/neoforged/neoforge/21.1.268/neoforge-21.1.268.jar", library.path());
-        assertEquals("https://libraries.minecraft.net/net/neoforged/neoforge/21.1.268/neoforge-21.1.268.jar",
+        assertEquals("https://maven.neoforged.net/releases/net/neoforged/neoforge/21.1.268/neoforge-21.1.268.jar",
                 library.downloadUrl());
         assertFalse(library.isNative());
     }
