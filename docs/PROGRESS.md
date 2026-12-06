@@ -11,7 +11,7 @@ A fresh chat should be able to resume from this file plus
 ### Built
 
 - Repository scaffolding for `weave-loader` (Gradle multi-module, Java 21,
-  low-memory defaults) and `weave-launcher` (Node + React).
+  low-memory defaults) and `weave-launcher` (Tauri 2 desktop app: Rust + React).
 - `weave-api`: `WeaveInitializer`, `WeaveContext`, `WeaveSide`, `WeaveLogger`,
   `WeavePlatform` (installable, single-assignment).
 - `weave-metadata`: three manifest readers, `Version`/`VersionRange` for SemVer
@@ -19,8 +19,11 @@ A fresh chat should be able to resume from this file plus
 - `weave-installer`: version JSON model, rule evaluator, profile merger, launch
   plan builder, Mojang client with SHA-1 verification, NeoForge installer
   wrapper, Java locator, CLI (`doctor`, `versions`, `mods`, `install`).
-- Launcher: local server + React UI, instance install pipeline, mod scanning,
-  offline account, settings, logs.
+- Launcher: Tauri desktop app with profiles (Weave/Fabric/NeoForge/Vanilla),
+  Modrinth/CurseForge mods, pack import/export, offline and Microsoft accounts,
+  instance/log windows and crash diagnosis. No presets are bundled. A `weave`
+  profile installs NeoForge 21.1.x on 1.21.1 and resolves NeoForge builds until
+  the Fabric runtime exists; non-1.21.1 Weave profiles are rejected.
 
 ### Verified (actually observed)
 
@@ -31,11 +34,10 @@ A fresh chat should be able to resume from this file plus
   official headless installer; merged profile written with mainClass
   `cpw.mods.bootstraplauncher.BootstrapLauncher`, 95 classpath entries, 25 JVM
   args; 144 libraries downloaded; 195 MB on disk.
-- Launcher production build succeeds; server serves `/api/state`, `/api/mods`,
-  `/api/job` and the built UI on 127.0.0.1:8787. Launcher's own install pipeline
-  installed NeoForge 21.1.268 into a temp instance: 144 libraries, merged profile
-  with mainClass `cpw.mods.bootstraplauncher.BootstrapLauncher`, 180 MB on disk.
-  Mod scanning returned the expected Fabric/NeoForge classification and issues.
+- Launcher: `bun run build` (tsc + Vite) passes, and `cargo check --tests`
+  passes with `CARGO_BUILD_JOBS=2`. Its install/launch backend is the author's
+  proven launcher implementation, ported; a real game launch has not been
+  re-observed in this repository yet.
 
 ### Not verified
 
@@ -46,12 +48,12 @@ A fresh chat should be able to resume from this file plus
 ### Decisions taken
 
 See [DECISIONS.md](DECISIONS.md). Most important: NeoForge host, MIT for Weave's
-code, official NeoForge installer for M1, web-first launcher.
+code, official NeoForge installer for M1, Tauri desktop launcher.
 
 ### Next actions (start here)
 
-1. Create the launcher UI's install/launch wiring (already scaffolded; finish
-   the "Launch" button path and log streaming).
+1. Smoke-test the launcher end to end: create a Weave 1.21.1 profile, install,
+   launch, open Mods and Presets. Replace the placeholder launcher icon.
 2. `weave-runtime` module: ModLauncher `ITransformationService` + service file.
    It must compile against FML/ModLauncher artifacts (compileOnly) and be loaded
    by the installed instance. Keep Gradle memory capped.

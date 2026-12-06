@@ -10,7 +10,7 @@ exists, but because the criterion was observed.
 
 ## M0 — Foundation *(done, 2026-12-06)*
 
-Scope: research, repositories, metadata engine, installer, launcher skeleton,
+Scope: research, repositories, metadata engine, installer, desktop launcher,
 progress tracking.
 
 Exit criteria:
@@ -95,8 +95,9 @@ NeoForge and Weave.
 
 ## M5 — Distribution
 
-- [ ] Launcher desktop shell (package the web UI), auto-update, signed builds.
-- [ ] Weave pack format + importer/exporter; Modrinth `.mrpack` import.
+- [x] Launcher desktop shell (Tauri 2 app for Linux).
+- [ ] Launcher auto-update and signed builds.
+- [x] Weave pack format + importer/exporter; Modrinth `.mrpack` import.
 - [ ] Microsoft auth (requires Mojang app approval; offline until then).
 - [ ] Server support (`weave-server` installer, headless).
 - [ ] Telemetry-free crash reporting (opt-in, local by default).
