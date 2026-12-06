@@ -6,6 +6,48 @@ A fresh chat should be able to resume from this file plus
 
 ---
 
+## 2026-12-06 — Mixed packs work on a dedicated server (bridge)
+
+### Built
+
+- `weave-installer` now installs a **dedicated server**
+  (`install --server`, official NeoForge `--install-server`) and a client.
+- `Compatibility.java` downloads **Sinytra Connector 2.0.0-beta.17+1.21.1**
+  (MIT) and **Forgified Fabric API 0.116.15+2.3.6+1.21.1** (Apache-2.0) from
+  Modrinth, verifies SHA-1, writes `weave/bridge.json` and keeps both jars in
+  `mods/`. Nothing is bundled; `--no-bridge` skips it and `weave bridge`
+  repairs it.
+- Launcher: `bridge.rs` does the same for Weave profiles, and mod resolution now
+  accepts **both Fabric and NeoForge** builds (Modrinth facets/versions, CurseForge
+  loader filter, MCP checks).
+- Crash policy: README + `docs/CRASH_REPORTING.md` + GitHub crash template, and
+  a launcher crash-dialog notice that sends reports to Weave, not mod authors.
+
+### Verified (actually observed)
+
+- `./gradlew :weave-installer:build` green.
+- Installed a server: NeoForge **21.1.268**, Connector + FFAPI in `mods/`,
+  plus a hand-built Fabric entrypoint mod and the real Fabric mod **Comforts
+  9.0.5** (with Cardinal Components). Server log: Comforts remapped and in the
+  Mod List, `[WeaveTest] FABRIC MOD LOADED`, `Done (4.300s)!`, world created.
+  Run used `-Xmx1200M`, no client was started.
+
+### Not verified
+
+- Client-side Weave launch, rendering mods, or joining a server.
+- Broad compatibility: only one real Fabric content mod was smoke-tested.
+- Weave's own Fabric runtime: Connector is still the engine.
+
+### Next actions
+
+1. Client-side smoke test (user will do it): create a Weave profile with a
+   Fabric + NeoForge pack, launch, check the bridge appears in `mods/`.
+2. Replace Connector with `weave-runtime` (ModLauncher service, remap, Mixin)
+   one component at a time; keep the bridge as a fallback.
+3. Crash classification (mapping / mixin / missing API) in the launcher dialog.
+
+---
+
 ## 2026-12-06 — M0 complete
 
 ### Built
@@ -42,7 +84,8 @@ A fresh chat should be able to resume from this file plus
 ### Not verified
 
 - Launching Minecraft itself (no game window was opened; no account).
-- Any Fabric mod loading. The Fabric runtime does not exist yet.
+- Any Fabric mod loading. (Superseded by the bridge entry above; Weave's own
+  runtime still does not exist.)
 - Mixin, remapping, access wideners.
 
 ### Decisions taken

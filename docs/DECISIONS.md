@@ -52,9 +52,9 @@ unmodified dependency jars with source links. A legal review precedes 1.0.
 **Context.** Connector is MIT, so reuse is legal; Launchpad is GPL-3.0, so reuse
 would force GPL on the distribution.
 
-**Decision.** Connector is a behavioural reference only, read for understanding
-and compatibility expectations. Weave is a clean-room implementation. Launchpad
-is off-limits entirely.
+**Decision.** Connector is read for compatibility expectations; Weave does not
+copy its code. Launchpad is off-limits entirely. See ADR-010 for the runtime
+dependency exception.
 
 **Consequences.** Slower to reach parity, but the design is ours and the license
 stays clean. Record Connector behaviours we intentionally match.
@@ -101,6 +101,9 @@ verifiable, light, and wrappable later.
 **Consequences.** Accounts and file access live in the server process, which is
 the right boundary for a shell later. Do not expose the server beyond loopback.
 
+**Superseded (2026-12-06):** the launcher is now a Tauri 2 desktop app, ported
+from the author's private launcher. The Node prototype was removed.
+
 ---
 
 ## ADR-008 — Offline account first, Microsoft later
@@ -119,12 +122,37 @@ the Minecraft exchange; document the blocker in the UI.
 
 ## ADR-009 — One installer spec, two implementations (temporary)
 
-**Context.** The Java CLI and the Node launcher both need version manifests,
-library rules and launch arguments. Sharing code across languages is awkward.
+**Context.** The Node launcher and the Java installer both implement the version
+JSON pipeline. Maintaining two is a bug source.
 
-**Decision.** Accept the duplication for M1/M2, documented here, and converge in
-M3 (launcher calls the loader's installer, or the spec is generated from one
-source of truth).
+**Decision.** Keep both for now, with tests on each; consolidate in M3.
 
-**Consequences.** Two places to fix bugs. Keep both covered by tests and change
-them together until consolidation.
+**Consequences.** Fixes must be mirrored. The launcher now also owns the bridge
+download; keep its SHA-1 logic aligned with `Compatibility.java`.
+
+---
+
+## ADR-010 — Connector is the temporary Fabric compatibility engine
+
+**Context.** A clean-room Fabric runtime (remapping, Mixin, Fabric Loader API,
+Fabric API bridge) is the product goal, but it is months of work and cannot run
+real content mods yet. Users need mixed packs now, and the mission requires a
+working server-side path.
+
+**Decision.** Ship Sinytra Connector (MIT) and Forgified Fabric API
+(Apache-2.0) as **separate, unmodified jars downloaded from Modrinth at install
+time**, SHA-1 verified. They live in `mods/`; Weave does not bundle, fork or copy
+their code. Weave keeps its own metadata, installer, launcher and crash policy.
+`weave-runtime` will replace Connector component by component; the bridge stays
+as a fallback until the clean-room runtime passes the same fixtures.
+
+**Consequences.**
+
+- Real Fabric mods (including remapping and Mixin) work on 1.21.1 today; the
+  server smoke test loads Comforts + Cardinal Components next to NeoForge.
+- We inherit Connector's compatibility limits and release cadence; document
+  them and test before claiming support.
+- `THIRD_PARTY.md`, README and ADR-004 must be read together: no Connector code
+  is copied, but the loader depends on its jars at runtime.
+- The installer must stay offline-capable enough to explain a failed bridge
+  download; `--no-bridge` keeps a pure-NeoForge install possible.

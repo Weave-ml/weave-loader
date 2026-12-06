@@ -118,6 +118,12 @@ basis for the launcher's mod screen.
 
 ## 5. Fabric runtime (M2)
 
+> **Current implementation (2026-12-06).** M2 ships with Sinytra Connector
+> (MIT) + Forgified Fabric API (Apache-2.0) as separate, downloaded jars. Weave
+> owns discovery, resolution, installation and launch; the bridge owns the
+> Fabric runtime, remapping and Mixin. The clean-room runtime below is the
+> replacement plan and remains the target, not what runs today.
+
 ### 5.1 Discovery
 
 1. Scan `mods/` for jars with `fabric.mod.json`.

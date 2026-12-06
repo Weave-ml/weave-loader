@@ -45,6 +45,14 @@ and the launcher shows the log live.
 
 Scope: the first real bridge. Not "all mods work"; "simple mods work".
 
+> **Delivered 2026-12-06 through the Connector bridge** (server verified).
+> Fabric mods now load next to NeoForge mods on 1.21.1. The checkboxes below
+> describe Weave's own clean-room runtime, which replaces the bridge later.
+
+- [x] Fabric mods load next to NeoForge mods on a dedicated server (bridge).
+- [x] Dedicated-server install path (`weave install --server`).
+- [x] Client and server mod resolution accepting both ecosystems.
+
 - [ ] `IModFileCandidateLocator` + `IModFileReader` for `fabric.mod.json` jars.
 - [ ] Synthetic FML mod file with environment, deps and mixin configs.
 - [ ] Fabric Loader API shim: `FabricLoader`, `ModContainer`, `ObjectShare`,

@@ -82,15 +82,29 @@ public final class NeoForgeInstaller {
     public static Result installClient(Path java, Path installer, Path target, Path logFile, Path cacheDirectory)
             throws IOException, InterruptedException {
         Files.createDirectories(target);
-        Files.createDirectories(logFile.getParent());
         writeLauncherProfiles(target);
+        return runInstaller(java, installer, target, logFile, cacheDirectory, "--install-client");
+    }
 
+    /**
+     * Runs {@code java -jar installer --install-server <directory>}. The server
+     * profile is produced by the official installer; no client profile is merged.
+     */
+    public static Result installServer(Path java, Path installer, Path target, Path logFile, Path cacheDirectory)
+            throws IOException, InterruptedException {
+        Files.createDirectories(target);
+        return runInstaller(java, installer, target, logFile, cacheDirectory, "--install-server");
+    }
+
+    private static Result runInstaller(Path java, Path installer, Path target, Path logFile,
+            Path cacheDirectory, String mode) throws IOException, InterruptedException {
+        Files.createDirectories(logFile.getParent());
         List<String> command = List.of(
                 java.toString(),
                 "-Xmx1G",
                 "-Djava.awt.headless=true",
                 "-jar", installer.toString(),
-                "--install-client", target.toString());
+                mode, target.toString());
 
         ProcessBuilder builder = new ProcessBuilder(command)
                 .directory(cacheDirectory.toFile())

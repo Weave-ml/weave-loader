@@ -37,6 +37,7 @@ public final class WeaveCli {
             case "versions" -> versions(args);
             case "mods" -> mods(args);
             case "install" -> install(args);
+            case "bridge" -> bridge(args);
             case "help", "--help", "-h" -> help();
             default -> {
                 System.err.println("Unknown command: " + args[0]);
@@ -60,6 +61,13 @@ public final class WeaveCli {
                           [--neoforge 21.1.268]
                           [--download]         Also download the client jar and libraries
                           [--assets]           Also download the asset index and objects
+                          [--server]           Install a dedicated server instead of a client
+                          [--no-bridge]        Skip Connector + Forgified Fabric API
+                  bridge --dir <instance>      (Re)install the Fabric compatibility layer
+                          [--mc 1.21.1]
+
+                The Fabric bridge is downloaded unmodified from Modrinth:
+                Sinytra Connector (MIT) and Forgified Fabric API (Apache-2.0).
                 """.formatted(VERSION));
     }
 
@@ -133,6 +141,8 @@ public final class WeaveCli {
         Path instance = Path.of(flags.getOrDefault("dir", ".")).toAbsolutePath().normalize();
         Files.createDirectories(instance);
         Path cache = instance.resolve(".weave").resolve("cache");
+        boolean server = flags.containsKey("server");
+        boolean bridge = !flags.containsKey("no-bridge");
 
         MojangClient client = new MojangClient();
         System.out.println("[1/4] Reading Minecraft " + mcVersion + " manifest");
@@ -149,13 +159,25 @@ public final class WeaveCli {
         Path java = JavaRuntime.locate().orElseThrow(() -> new IllegalStateException(
                 "No Java found. Install Java 21 and set JAVA_HOME."));
         Path installer = NeoForgeInstaller.downloadInstaller(client, neoForge, cache);
-        NeoForgeInstaller.Result result = NeoForgeInstaller.installClient(
-                java, installer, instance, cache.resolve("installer.log"), cache);
+        NeoForgeInstaller.Result result = server
+                ? NeoForgeInstaller.installServer(java, installer, instance, cache.resolve("installer.log"), cache)
+                : NeoForgeInstaller.installClient(java, installer, instance, cache.resolve("installer.log"), cache);
         if (!result.success()) {
             System.err.println("NeoForge installer failed (exit " + result.exitCode() + "). Log: " + result.logFile());
             List<String> lines = Files.readAllLines(result.logFile());
             lines.subList(Math.max(0, lines.size() - 20), lines.size()).forEach(System.err::println);
             System.exit(1);
+        }
+
+        if (server) {
+            System.out.println("[3/3] Installing the Fabric compatibility layer");
+            if (bridge) {
+                Compatibility.install(client, mcVersion, instance.resolve("mods"));
+            }
+            System.out.println("Server ready: " + instance);
+            System.out.println("  1. Accept the EULA in " + instance.resolve("eula.txt"));
+            System.out.println("  2. Run: cd " + instance + " && ./run.sh --nogui");
+            return;
         }
 
         System.out.println("[3/4] Merging launch profiles");
@@ -190,6 +212,10 @@ public final class WeaveCli {
         Files.writeString(profileOut, new GsonBuilder().setPrettyPrinting().create().toJson(profile),
                 StandardCharsets.UTF_8);
 
+        if (bridge) {
+            System.out.println("[4/4] Installing the Fabric compatibility layer");
+            Compatibility.install(client, mcVersion, instance.resolve("mods"));
+        }
         System.out.println("[4/4] Wrote " + profileOut);
         System.out.println("      mainClass:  " + command.mainClass());
         System.out.println("      classpath:  " + command.classpath().size() + " entries");
@@ -224,9 +250,18 @@ public final class WeaveCli {
         System.out.println("Downloaded " + downloaded + " libraries.");
     }
 
+    private static void bridge(String[] args) throws Exception {
+        Map<String, String> flags = flags(args, 1);
+        Path instance = Path.of(flags.getOrDefault("dir", ".")).toAbsolutePath().normalize();
+        String mcVersion = flags.getOrDefault("mc", "1.21.1");
+        System.out.println("Installing Connector + Forgified Fabric API for " + mcVersion);
+        Compatibility.install(new MojangClient(), mcVersion, instance.resolve("mods"));
+        System.out.println("Bridge ready in " + instance.resolve("mods"));
+    }
+
     private static Map<String, String> flags(String[] args, int from) {
         Map<String, String> values = new LinkedHashMap<>();
-        List<String> booleanFlags = new ArrayList<>(List.of("download", "assets"));
+        List<String> booleanFlags = new ArrayList<>(List.of("download", "assets", "server", "no-bridge"));
         for (int i = from; i < args.length; i++) {
             String arg = args[i];
             if (!arg.startsWith("--")) {

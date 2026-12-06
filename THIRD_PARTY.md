@@ -22,20 +22,24 @@ against, downloads, or links at runtime, and the obligations that follow.
 | FancyModLoader (FML) | LGPL-2.1 | Same. |
 | SecureJarHandler | LGPL-2.1 | Same. |
 | Bootstraplauncher | LGPL-2.1 | Same. |
-| Fabric Loader | Apache-2.0 | API surface is reimplemented by Weave; no Fabric Loader code is bundled. |
-| Fabric API | Apache-2.0 | Bridge modules are Weave's own implementations. |
-| SpongePowered Mixin | MIT | Fabric's fork may be bundled when the Mixin layer lands (M2), with notice. |
+| **Sinytra Connector** | **MIT** | **Used as the Fabric compatibility engine for 1.21.1.** Downloaded unmodified from Modrinth by `Compatibility` / `bridge.rs`, SHA-1 verified, kept in `mods/`. Source: https://github.com/Sinytra/Connector |
+| **Forgified Fabric API** | **Apache-2.0** | Required by Connector on 1.21.1; downloaded the same way. Source: https://github.com/Sinytra/ForgifiedFabricAPI |
+| Fabric Loader | Apache-2.0 | Supplied by Connector at runtime; we do not bundle it. |
+| Fabric API | Apache-2.0 | Provided by Forgified Fabric API on NeoForge. |
+| SpongePowered Mixin | MIT | Supplied by the NeoForge/Connector stack at runtime. |
 | Minecraft client/server | Proprietary (Mojang EULA) | Never redistributed. Downloaded from Mojang. |
 | Mojang mappings | Mojang license | Never redistributed. Downloaded at install/build time. |
+
+The bridge jars are separate, unmodified downloads. Weave does not copy
+Connector or Forgified Fabric API code; a later milestone replaces Connector
+with Weave's own runtime without changing the instance layout.
 
 ## Reference projects (no code copied)
 
 | Project | License | Use |
 | --- | --- | --- |
-| Sinytra Connector | MIT | Behavioural reference for compatibility expectations. |
 | Sinytra Adapter | MIT | Reference for mixin conflict patterns. |
 | Sinytra Forgified Fabric Loader | Apache-2.0 | Reference for the Fabric Loader API surface on FML. |
-| Sinytra Forgified Fabric API | Apache-2.0 | Reference for API bridging. |
 | Sinytra Launchpad | GPL-3.0 | **Not used.** GPL would encumber the distribution. |
 | NoRiskClient launcher | GPL-3.0 | **Not used.** Weave's launcher is original. |
 

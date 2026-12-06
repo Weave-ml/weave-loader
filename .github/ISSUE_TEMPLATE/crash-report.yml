@@ -1,0 +1,64 @@
+name: Crash report
+description: A crash or failed launch while using Weave
+title: "[Crash] "
+labels: ["crash"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Report crashes to Weave, not to the mod author.**
+
+        Weave is the loader running this pack. Most failures here are caused by
+        Weave's compatibility layer, the bridge, or a mod interaction — not by a
+        mod on its own. If the crash still happens with Weave removed, say so
+        below; then it belongs to the mod.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What were you doing when it crashed?
+    validations:
+      required: true
+  - type: input
+    id: weave-version
+    attributes:
+      label: Weave / launcher version
+      placeholder: e.g. 0.1.0-SNAPSHOT, launcher 0.1.6
+    validations:
+      required: true
+  - type: input
+    id: mc
+    attributes:
+      label: Minecraft and NeoForge version
+      placeholder: 1.21.1 / 21.1.268
+    validations:
+      required: true
+  - type: textarea
+    id: mods
+    attributes:
+      label: Mod list
+      description: Paste the mod list from the launcher, or the file names in `mods/`.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        Paste `logs/latest.log` or the launcher's crash log. A link to mclo.gs is fine.
+      render: text
+    validations:
+      required: true
+  - type: checkboxes
+    id: without-weave
+    attributes:
+      label: Did you test without Weave?
+      options:
+        - label: The same crash happens with Weave removed (so it may be the mod).
+        - label: I have not tested without Weave.
+  - type: markdown
+    attributes:
+      value: |
+        Please do **not** open an issue with the mod author until the pack has been
+        tested without Weave. We will forward confirmed upstream bugs ourselves.
