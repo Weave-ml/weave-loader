@@ -1,0 +1,11 @@
+.gradle/
+build/
+out/
+run/
+*.log
+.idea/
+*.iml
+.vscode/
+.DS_Store
+# local Minecraft / test instances
+.weave-test/
